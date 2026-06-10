@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Комплексный калькулятор 3D-печати</title>
+    <style>
+        :root {
+            --bg-color: #1e1e2e;
+            --card-bg: #252538;
+            --accent: #cba6f7;
+            --text-main: #cdd6f4;
+            --text-muted: #a6adc8;
+            --input-bg: #313244;
+            --border: #45475a;
+            --green: #a6e3a1;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--card-bg);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            text-align: center;
+            color: var(--accent);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+        }
+
+        h3 {
+            font-size: 1rem;
+            color: var(--accent);
+            margin-top: 20px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .section {
+            background-color: rgba(49, 50, 68, 0.4);
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            background-color: var(--input-bg);
+            border: 1px solid transparent;
+            border-radius: 6px;
+            transition: border-color 0.2s;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .unit {
+            padding-right: 12px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        /* Блок результатов */
+        .result-box {
+            background-color: var(--input-bg);
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 4px solid var(--green);
+            margin-bottom: 16px;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--green);
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .breakdown-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .breakdown-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .time-box {
+            border-left-color: var(--accent);
+        }
+
+        .time-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .time-main {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        .time-sub {
+            font-size: 0.9rem;
+            color: var(--text-main);
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <h2>Расчет себестоимости и времени</h2>
+
+    <div class="result-box">
+        <div class="total-row">
+            <span>Итог:</span>
+            <span id="resTotalCost">0.00 BYN</span>
+        </div>
+        <div class="breakdown-row">
+            <span>Пластик:</span>
+            <span id="resFilamentCost">0.00 BYN</span>
+        </div>
+        <div class="breakdown-row">
+            <span>Электричество:</span>
+            <span id="resPowerCost">0.00 BYN</span>
+        </div>
+        <div class="breakdown-row">
+            <span>Амортизация:</span>
+            <span id="resAmortizationCost">0.00 BYN</span>
+        </div>
+        <div class="breakdown-row">
+            <span>Брак / Расходники:</span>
+            <span id="resWasteCost">0.00 BYN</span>
+        </div>
+    </div>
+
+    <div class="result-box time-box">
+        <div class="time-row">
+            <span style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">Окончание:</span>
+            <div>
+                <div id="resEndTime" class="time-main">--:--</div>
+                <div id="resEndDate" class="time-sub">...</div>
+            </div>
+        </div>
+    </div>
+
+    <h3>Пластик</h3>
+    <div class="section">
+        <div class="grid-2">
+            <div class="form-group">
+                <label>Вес катушки</label>
+                <div class="input-wrapper">
+                    <input type="number" id="spoolWeight" value="1000" min="1">
+                    <span class="unit">г</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Цена катушки</label>
+                <div class="input-wrapper">
+                    <input type="number" id="spoolPrice" value="55.00" step="0.01" min="0">
+                    <span class="unit">BYN</span>
+                </div>
+            </div>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+            <label>Вес детали (из слайсера)</label>
+            <div class="input-wrapper">
+                <input type="number" id="modelWeight" value="150" min="0">
+                <span class="unit">г</span>
+            </div>
+        </div>
+    </div>
+
+    <h3>Время</h3>
+    <div class="section">
+        <div class="grid-2">
+            <div class="form-group">
+                <label>Часы печати</label>
+                <div class="input-wrapper">
+                    <input type="number" id="durationHours" value="5" min="0">
+                    <span class="unit">ч</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Минуты печати</label>
+                <div class="input-wrapper">
+                    <input type="number" id="durationMinutes" value="30" min="0" max="59">
+                    <span class="unit">мин</span>
+                </div>
+            </div>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+            <label>Время старта</label>
+            <div class="input-wrapper">
+                <input type="time" id="startTime">
+            </div>
+        </div>
+    </div>
+
+    <h3>Энергия и Амортизация</h3>
+    <div class="section">
+        <div class="form-group">
+            <label>Тариф электроэнергии</label>
+            <div class="input-wrapper">
+                <input type="number" id="powerTariff" value="0.3265" step="0.0001" min="0">
+                <span class="unit">BYN/кВтч</span>
+            </div>
+        </div>
+        <div class="grid-2" style="margin-top: 10px;">
+            <div class="form-group">
+                <label>Потребление принтера</label>
+                <div class="input-wrapper">
+                    <input type="number" id="printerPower" value="150" min="0">
+                    <span class="unit">Вт</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Амортизация в час</label>
+                <div class="input-wrapper">
+                    <input type="number" id="amortizationPerHour" value="0.00" step="0.01" min="0">
+                    <span class="unit">BYN/ч</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h3>Дополнительно</h3>
+    <div class="section">
+        <div class="form-group">
+            <label>Запас на брак, сопли, юбки и поддержки</label>
+            <div class="input-wrapper">
+                <select id="wastePercent">
+                    <option value="0">Без запаса (0%)</option>
+                    <option value="0.05">Минимальный (5%)</option>
+                    <option value="0.10" selected>Стандартный (10%)</option>
+                    <option value="0.15">С поддержками (15%)</option>
+                    <option value="0.20">Много поддержек / цветная (20%)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Элементы ввода
+    const spoolWeightInput = document.getElementById('spoolWeight');
+    const spoolPriceInput = document.getElementById('spoolPrice');
+    const modelWeightInput = document.getElementById('modelWeight');
+    
+    const durationHoursInput = document.getElementById('durationHours');
+    const durationMinutesInput = document.getElementById('durationMinutes');
+    const startTimeInput = document.getElementById('startTime');
+    
+    const powerTariffInput = document.getElementById('powerTariff');
+    const printerPowerInput = document.getElementById('printerPower');
+    const amortizationInput = document.getElementById('amortizationPerHour');
+    const wastePercentInput = document.getElementById('wastePercent');
+
+    // Элементы вывода
+    const resTotalCost = document.getElementById('resTotalCost');
+    const resFilamentCost = document.getElementById('resFilamentCost');
+    const resPowerCost = document.getElementById('resPowerCost');
+    const resAmortizationCost = document.getElementById('resAmortizationCost');
+    const resWasteCost = document.getElementById('resWasteCost');
+    
+    const resEndTime = document.getElementById('resEndTime');
+    const resEndDate = document.getElementById('resEndDate');
+
+    // --- ВОССТАНОВЛЕНИЕ ДАННЫХ ИЗ STORAGE ---
+    if (localStorage.getItem('calc_spoolWeight')) {
+        spoolWeightInput.value = localStorage.getItem('calc_spoolWeight');
+    }
+    if (localStorage.getItem('calc_spoolPrice')) {
+        spoolPriceInput.value = localStorage.getItem('calc_spoolPrice');
+    }
+    if (localStorage.getItem('calc_wastePercent')) {
+        wastePercentInput.value = localStorage.getItem('calc_wastePercent');
+    }
+
+    // Установка текущего времени старта по умолчанию
+    const now = new Date();
+    startTimeInput.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    function calculate() {
+        // --- 1. РАСЧЕТ ВРЕМЕНИ ---
+        const hours = parseInt(durationHoursInput.value) || 0;
+        const minutes = parseInt(durationMinutesInput.value) || 0;
+        const totalHoursFloat = hours + (minutes / 60);
+
+        const startTimeValue = startTimeInput.value;
+        if (startTimeValue) {
+            const [startH, startM] = startTimeValue.split(':').map(Number);
+            let targetDate = new Date();
+            targetDate.setHours(startH, startM, 0, 0);
+            targetDate.setHours(targetDate.getHours() + hours);
+            targetDate.setMinutes(targetDate.getMinutes() + minutes);
+
+            resEndTime.textContent = `${String(targetDate.getHours()).padStart(2, '0')}:${String(targetDate.getMinutes()).padStart(2, '0')}`;
+            
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            let diffDate = new Date(targetDate);
+            diffDate.setHours(0,0,0,0);
+            const diffDays = Math.round((diffDate - today) / (1000 * 60 * 60 * 24));
+
+            if (diffDays === 0) resEndDate.textContent = 'Сегодня';
+            else if (diffDays === 1) resEndDate.textContent = 'Завтра';
+            else if (diffDays === 2) resEndDate.textContent = 'Послезавтра';
+            else resEndDate.textContent = targetDate.toLocaleDateString('ru-RU', { weekday: 'short', month: 'short', day: 'numeric' });
+        }
+
+        // --- 2. РАСЧЕТ СЕБЕСТОИМОСТИ ---
+        // Пластик
+        const spoolWeight = parseFloat(spoolWeightInput.value) || 1000;
+        const spoolPrice = parseFloat(spoolPriceInput.value) || 0;
+        const modelWeight = parseFloat(modelWeightInput.value) || 0;
+        
+        // --- СОХРАНЕНИЕ НУЖНЫХ ЗНАЧЕНИЙ В STORAGE ---
+        localStorage.setItem('calc_spoolWeight', spoolWeightInput.value);
+        localStorage.setItem('calc_spoolPrice', spoolPriceInput.value);
+        localStorage.setItem('calc_wastePercent', wastePercentInput.value);
+
+        const costPerGram = spoolPrice / spoolWeight;
+        const filamentCost = modelWeight * costPerGram;
+
+        // Электричество (Вт переводим в кВт)
+        const printerPowerKw = (parseFloat(printerPowerInput.value) || 0) / 1000;
+        const tariff = parseFloat(powerTariffInput.value) || 0;
+        const powerCost = totalHoursFloat * printerPowerKw * tariff;
+
+        // Амортизация
+        const amortPerHour = parseFloat(amortizationInput.value) || 0;
+        const amortizationCost = totalHoursFloat * amortPerHour;
+
+        // Брак и расходники
+        const wastePercent = parseFloat(wastePercentInput.value) || 0;
+        const wasteCost = (filamentCost + powerCost) * wastePercent;
+
+        // Итог
+        const totalCost = filamentCost + powerCost + amortizationCost + wasteCost;
+
+        // Вывод на экран
+        resFilamentCost.textContent = `${filamentCost.toFixed(2)} BYN`;
+        resPowerCost.textContent = `${powerCost.toFixed(2)} BYN`;
+        resAmortizationCost.textContent = `${amortizationCost.toFixed(2)} BYN`;
+        resWasteCost.textContent = `${wasteCost.toFixed(2)} BYN`;
+        resTotalCost.textContent = `${totalCost.toFixed(2)} BYN`;
+    }
+
+    // Слушатели событий на все инпуты
+    const allInputs = document.querySelectorAll('input, select');
+    allInputs.forEach(input => input.addEventListener('input', calculate));
+
+    // Стартовый расчет
+    calculate();
+</script>
+
+</body>
+</html>
